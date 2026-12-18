@@ -189,7 +189,7 @@ func (q *pogrebV1Backend) PutMeta(_ context.Context, key metaKey, blob []byte) e
 	if err != nil {
 		return fmt.Errorf("read existing meta blobs: %w", err)
 	}
-	header := make([]byte, 4)
+	header := make([]byte, 4, 4+len(protoBytes))
 	binary.BigEndian.PutUint32(header, uint32(len(protoBytes))) //#nosec G115 -- bounds checked above
 	return q.db.Put(dbKey, append(existing, append(header, protoBytes...)...))
 }
