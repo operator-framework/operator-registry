@@ -152,7 +152,8 @@ func client(t *testing.T, address string) (api.RegistryClient, *grpc.ClientConn)
 		t.Fatalf("did not connect: %v", err)
 	}
 
-	ctx, _ := context.WithTimeout(context.Background(), 30*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
 	conn.WaitForStateChange(ctx, connectivity.TransientFailure)
 
 	return api.NewRegistryClient(conn), conn
