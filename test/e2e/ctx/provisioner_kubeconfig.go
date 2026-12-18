@@ -25,7 +25,7 @@ func Provision(ctx *TestContext) (func(), error) {
 		path = filepath.Join(home, ".kube", "config")
 	}
 
-	f, err := os.Open(path)
+	f, err := os.Open(path) //nolint:gosec // G703: test harness intentionally opens the kubeconfig path supplied by the test operator via KUBECONFIG
 	// nolint:nestif
 	if os.IsNotExist(err) {
 		// try in-cluster config
