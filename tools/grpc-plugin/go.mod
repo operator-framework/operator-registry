@@ -5,6 +5,6 @@ go 1.26.5
 tool google.golang.org/grpc/cmd/protoc-gen-go-grpc
 
 require (
-	google.golang.org/grpc/cmd/protoc-gen-go-grpc v1.3.0 // indirect
-	google.golang.org/protobuf v1.28.1 // indirect
+	google.golang.org/grpc/cmd/protoc-gen-go-grpc v1.6.2 // indirect
+	google.golang.org/protobuf v1.36.11 // indirect
 )
