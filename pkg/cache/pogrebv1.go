@@ -95,17 +95,29 @@ func (q *pogrebV1Backend) Close() error {
 		return err
 	}
 
-	// Recursively fixup permissions on the DB directory.
-	return filepath.Walk(filepath.Join(q.baseDir, pogrebDBDir), func(path string, info os.FileInfo, err error) error {
+	// Recursively fixup permissions on the DB directory. The walk is anchored
+	// with os.Root so entries swapped for symlinks mid-walk fail resolution
+	// inside the tree instead of letting a chmod escape it (the TOCTOU race
+	// gosec flags as G122).
+	root, err := os.OpenRoot(filepath.Join(q.baseDir, pogrebDBDir))
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	return fs.WalkDir(root.FS(), ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		switch info.Mode().Type() {
+		fi, err := d.Info()
+		if err != nil {
+			return err
+		}
+		switch fi.Mode().Type() {
 		case os.ModeDir:
-			return os.Chmod(path, pogrebV1CacheModeDir)
-		case 0:
-			return os.Chmod(path, pogrebV1CacheModeFile)
-		default:
+			return root.Chmod(name, pogrebV1CacheModeDir)
+		case 0: // regular file
+			return root.Chmod(name, pogrebV1CacheModeFile)
+		default: // symlinks and other special types are left alone
 			return nil
 		}
 	})
@@ -189,7 +201,7 @@ func (q *pogrebV1Backend) PutMeta(_ context.Context, key metaKey, blob []byte) e
 	if err != nil {
 		return fmt.Errorf("read existing meta blobs: %w", err)
 	}
-	header := make([]byte, 4)
+	header := make([]byte, 4, 4+len(protoBytes))
 	binary.BigEndian.PutUint32(header, uint32(len(protoBytes))) //#nosec G115 -- bounds checked above
 	return q.db.Put(dbKey, append(existing, append(header, protoBytes...)...))
 }
